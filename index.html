@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Хоккей 2D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0d1b2a;--gold:#f0c030;--red:#e03030;--blue:#2255cc;
+  --panel:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.13);
+}
+html,body{width:100%;height:100%;background:var(--bg);overflow:hidden;touch-action:none;font-family:'Segoe UI',sans-serif;color:#fff;}
+#app{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
+
+/* ── NAV TABS ── */
+#nav{position:absolute;bottom:0;left:0;right:0;z-index:50;display:none;background:rgba(10,18,28,0.97);border-top:1px solid var(--border);height:56px;flex-shrink:0;}
+#nav.on{display:flex;}
+.ntab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;color:rgba(255,255,255,0.4);cursor:pointer;transition:color .15s;letter-spacing:.5px;text-transform:uppercase;border:none;background:none;}
+.ntab .nico{font-size:20px;}
+.ntab.active{color:var(--gold);}
+
+/* ── SCREENS ── */
+.screen{position:absolute;inset:0;bottom:56px;display:none;flex-direction:column;align-items:center;overflow-y:auto;}
+.screen.on{display:flex;}
+
+/* ── MENU SCREEN ── */
+#sMenu{justify-content:center;gap:14px;padding:20px;}
+.logo{font-size:clamp(28px,7vw,52px);font-weight:900;letter-spacing:3px;text-shadow:0 0 30px rgba(100,180,255,0.5);text-align:center;}
+.logo em{color:var(--gold);font-style:normal;}
+.logo-sub{font-size:11px;letter-spacing:4px;color:rgba(255,255,255,0.35);text-transform:uppercase;margin-top:-6px;}
+.menu-puck{width:40px;height:40px;background:#111;border-radius:50%;border:3px solid #333;box-shadow:0 4px 16px rgba(0,0,0,.5);}
+
+/* ── PROFILE BANNER ── */
+.profile-banner{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;}
+.pban-trophy{font-size:22px;}
+.pban-info{flex:1;}
+.pban-name{font-size:14px;font-weight:700;}
+.pban-elo{font-size:12px;color:var(--gold);font-weight:700;}
+.pban-edit{font-size:11px;color:rgba(255,255,255,.35);cursor:pointer;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:none;color:rgba(255,255,255,.5);}
+
+.mbtn{width:100%;max-width:360px;padding:14px 20px;background:var(--panel);border:1.5px solid var(--border);border-radius:14px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:14px;transition:all .18s;}
+.mbtn:hover{background:rgba(255,255,255,.13);transform:translateY(-2px);}
+.mbtn:active{transform:translateY(0);}
+.mbtn .ico{font-size:24px;flex-shrink:0;}
+.mbtn .lbl{text-align:left;flex:1;}
+.mbtn .sub{font-size:11px;color:rgba(255,255,255,.4);font-weight:400;display:block;margin-top:1px;}
+.mbtn-bot{border-left:3px solid var(--gold);}
+.mbtn-fr{border-left:3px solid #44dd88;}
+.mbtn-on{border-left:3px solid #4488ff;}
+.mbtn-set{border-left:3px solid #aa88ff;}
+
+/* ── SETTINGS SECTION ── */
+.set-row{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:13px 16px;display:flex;align-items:center;gap:12px;}
+.set-row .ico{font-size:20px;flex-shrink:0;}
+.set-row .lbl{flex:1;font-size:14px;font-weight:600;}
+.set-row .sub{font-size:11px;color:rgba(255,255,255,.4);display:block;margin-top:2px;}
+.toggle-wrap{position:relative;width:44px;height:24px;flex-shrink:0;}
+.toggle-wrap input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-track{position:absolute;inset:0;background:#444;border-radius:12px;cursor:pointer;transition:background .2s;}
+.toggle-wrap input:checked+.toggle-track{background:#44dd88;}
+.toggle-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none;}
+.toggle-wrap input:checked~.toggle-knob{transform:translateX(20px);}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;}
+
+/* ── TROPHIES SCREEN ── */
+#sTrophies{padding:20px;gap:16px;align-items:stretch;max-width:400px;margin:0 auto;width:100%;}
+.trophy-card{background:linear-gradient(135deg,rgba(240,192,48,.15),rgba(240,192,48,.05));border:1px solid rgba(240,192,48,.3);border-radius:16px;padding:20px;text-align:center;}
+.trophy-big{font-size:52px;}
+.trophy-count{font-size:42px;font-weight:900;color:var(--gold);line-height:1;}
+.trophy-label{font-size:13px;color:rgba(255,255,255,.5);margin-top:4px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.stat-num{font-size:26px;font-weight:900;color:#fff;}
+.stat-lbl{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;}
+.history-title{font-size:13px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;align-self:flex-start;}
+.hist-item{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;width:100%;}
+.hist-result{font-size:13px;font-weight:700;min-width:70px;}
+.hist-result.win{color:#44dd88;}
+.hist-result.lose{color:#ff6666;}
+.hist-result.draw{color:rgba(255,255,255,.5);}
+.hist-change{margin-left:auto;font-size:13px;font-weight:700;}
+.hist-change.pos{color:#44dd88;}
+.hist-change.neg{color:#ff6666;}
+.hist-change.zero{color:rgba(255,255,255,.4);}
+
+/* ── LEADERBOARD SCREEN ── */
+#sLeader{padding:16px;gap:12px;align-items:stretch;max-width:440px;margin:0 auto;width:100%;}
+.lb-title{font-size:18px;font-weight:900;text-align:center;padding:4px 0;}
+.lb-me{background:rgba(240,192,48,.12);border:1px solid rgba(240,192,48,.3);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.lb-row{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.lb-row.top1{border-color:rgba(240,192,48,.5);background:rgba(240,192,48,.08);}
+.lb-row.top2{border-color:rgba(180,180,200,.4);background:rgba(180,180,200,.05);}
+.lb-row.top3{border-color:rgba(200,140,80,.4);background:rgba(200,140,80,.05);}
+.lb-rank{font-size:16px;font-weight:900;min-width:28px;text-align:center;}
+.lb-name{flex:1;font-size:14px;font-weight:700;}
+.lb-elo{font-size:14px;font-weight:900;color:var(--gold);}
+.lb-trophy{font-size:14px;}
+.lb-loading{text-align:center;color:rgba(255,255,255,.4);padding:30px;font-size:14px;}
+.lb-refresh{background:none;border:1px solid var(--border);color:rgba(255,255,255,.6);padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer;width:100%;}
+
+/* ── ONLINE SCREEN ── */
+#sOnline{padding:20px;gap:14px;align-items:center;justify-content:center;}
+.online-state{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.online-ico{font-size:52px;}
+.online-title{font-size:22px;font-weight:900;}
+.online-desc{font-size:13px;color:rgba(255,255,255,.5);line-height:1.7;text-align:center;}
+.online-badge{padding:8px 18px;background:rgba(68,136,255,.15);border:1px solid rgba(68,136,255,.3);border-radius:8px;font-size:12px;color:#88bbff;}
+.online-input{width:100%;max-width:320px;padding:12px 16px;background:rgba(255,255,255,.08);border:1px solid var(--border);border-radius:10px;color:#fff;font-size:15px;outline:none;}
+.online-input:focus{border-color:rgba(68,136,255,.6);}
+.obtn{padding:12px 28px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:all .15s;}
+.obtn:hover{transform:scale(1.04);}
+.obtn:active{transform:scale(.97);}
+.obtn.pr{background:var(--gold);color:#111;}
+.obtn.sc2{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);}
+.obtn.danger{background:rgba(255,80,80,.2);color:#ff8888;border:1px solid rgba(255,80,80,.3);}
+.matchmaking-box{width:100%;max-width:320px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;}
+.mm-spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.1);border-top-color:#4488ff;border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.mm-status{font-size:14px;color:rgba(255,255,255,.6);}
+.mm-timer{font-size:22px;font-weight:900;color:#4488ff;}
+
+/* ── NAME DIALOG ── */
+#nameDialog{position:absolute;inset:0;z-index:100;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;}
+#nameDialog.on{display:flex;}
+.name-box{background:#1a2a3a;border:1px solid var(--border);border-radius:16px;padding:24px;width:90%;max-width:320px;display:flex;flex-direction:column;gap:14px;align-items:center;}
+.name-box h3{font-size:18px;font-weight:900;}
+.name-box p{font-size:13px;color:rgba(255,255,255,.5);text-align:center;}
+
+/* ── HUD ── */
+#hud{position:absolute;top:0;left:0;right:0;z-index:10;display:none;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);padding:7px 14px;align-items:center;justify-content:space-between;}
+.hud-team{display:flex;align-items:center;gap:6px;}
+.hud-team.r{flex-direction:row-reverse;}
+.team-dot{width:10px;height:10px;border-radius:50%;}
+.td-red{background:var(--red);box-shadow:0 0 6px var(--red);}
+.td-blue{background:#4488ff;box-shadow:0 0 6px #4488ff;}
+.tname{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:1px;}
+.hud-center{display:flex;align-items:center;gap:6px;}
+.sc{font-size:28px;font-weight:900;min-width:22px;text-align:center;line-height:1;}
+.sep{font-size:16px;color:rgba(255,255,255,.3);}
+.tmr{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);letter-spacing:1px;min-width:36px;text-align:center;}
+
+/* ── CANVAS ── */
+#gc{display:none;max-width:100%;max-height:100%;}
+
+/* ── OVERLAYS ── */
+.overlay{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);gap:14px;}
+.overlay.hide{display:none;}
+.ov-title{font-size:clamp(24px,6vw,48px);font-weight:900;text-align:center;line-height:1.1;}
+.ov-title .hi{color:var(--gold);}
+.ov-sub{font-size:14px;color:rgba(255,255,255,.5);}
+.ov-elo{font-size:18px;font-weight:700;}
+.ov-elo.pos{color:#44dd88;}
+.ov-elo.neg{color:#ff6666;}
+.ov-elo.zero{color:rgba(255,255,255,.5);}
+.ov-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+
+/* ── GOAL FLASH ── */
+#gf{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .12s;}
+#gf.on{opacity:1;}
+.gft{font-size:clamp(52px,13vw,96px);font-weight:900;color:var(--gold);text-shadow:0 0 50px rgba(240,192,48,.8),0 4px 0 rgba(0,0,0,.4);}
+
+/* ── JOYSTICK ── */
+#joyContainer{position:absolute;bottom:0;left:0;right:0;height:160px;display:none;z-index:8;pointer-events:none;}
+.joy-wrap{position:absolute;bottom:18px;pointer-events:all;}
+.joy-wrap.left{left:18px;}
+.joy-wrap.right{right:18px;}
+.joy-outer{border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.15);position:relative;touch-action:none;}
+.joy-inner{position:absolute;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.4);transform:translate(-50%,-50%);pointer-events:none;transition:background .1s;}
+.joy-inner.active{background:rgba(255,255,255,.4);}
+
+/* Joy size vars */
+:root{--joy-outer:110px;--joy-inner:46px;}
+
+/* ── SKINS SCREEN ── */
+#sSkins{padding:16px;gap:14px;align-items:center;}
+.skins-title{font-size:16px;font-weight:900;align-self:flex-start;}
+.skins-player-label{font-size:12px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px;align-self:flex-start;margin-top:4px;}
+.skins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:380px;}
+.skin-card{background:var(--panel);border:2px solid var(--border);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .18s;}
+.skin-card:hover{background:rgba(255,255,255,.12);transform:scale(1.03);}
+.skin-card.selected{border-color:var(--gold);background:rgba(240,192,48,.1);}
+.skin-card canvas{border-radius:8px;}
+.skin-name{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);text-align:center;}
+.skin-check{font-size:14px;height:18px;}
+
+/* ── TOUCH ZONES ── */
+#touchZones{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;}
+#touchZones.on{display:block;}
+.tz{position:absolute;top:0;bottom:0;width:50%;pointer-events:all;touch-action:none;}
+.tz1{left:0;border-right:1px solid rgba(255,255,255,0);}
+.tz2{right:0;}
+.tz-label{position:absolute;bottom:8px;width:100%;text-align:center;font-size:10px;
+  font-weight:700;color:rgba(255,255,255,.15);letter-spacing:1px;text-transform:uppercase;pointer-events:none;}
+
+/* ── SETTINGS TABS ── */
+.set-tabs{display:flex;gap:0;width:100%;max-width:380px;background:rgba(255,255,255,.05);
+  border-radius:10px;padding:3px;border:1px solid var(--border);}
+.set-tab{flex:1;padding:8px 4px;text-align:center;font-size:12px;font-weight:700;
+  cursor:pointer;border-radius:8px;color:rgba(255,255,255,.4);transition:all .15s;border:none;background:none;}
+.set-tab.active{background:rgba(255,255,255,.12);color:#fff;}
+.set-panel{display:none;flex-direction:column;gap:12px;width:100%;max-width:380px;}
+.set-panel.on{display:flex;}
+
+/* ── ONLINE PLAYERS SCREEN ── */
+#sPlayers{padding:16px;gap:12px;align-items:stretch;max-width:440px;margin:0 auto;width:100%;}
+.online-count-card{background:linear-gradient(135deg,rgba(68,136,255,.18),rgba(68,136,255,.06));
+  border:1px solid rgba(68,136,255,.35);border-radius:16px;padding:18px;text-align:center;display:flex;
+  flex-direction:column;align-items:center;gap:6px;}
+.online-count-num{font-size:48px;font-weight:900;color:#4488ff;line-height:1;}
+.online-count-lbl{font-size:13px;color:rgba(255,255,255,.5);}
+.online-count-dot{width:10px;height:10px;border-radius:50%;background:#44dd88;
+  box-shadow:0 0 8px #44dd88;display:inline-block;margin-right:6px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.players-list-title{font-size:12px;font-weight:700;color:rgba(255,255,255,.4);
+  text-transform:uppercase;letter-spacing:1px;}
+.player-online-row{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.player-online-row.in-queue{border-color:rgba(240,192,48,.4);}
+.player-online-row.in-game{border-color:rgba(68,221,136,.3);}
+.pol-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.pol-status.queue{background:rgba(240,192,48,.2);color:var(--gold);}
+.pol-status.game{background:rgba(68,221,136,.15);color:#44dd88;}
+.pol-name{flex:1;font-size:13px;font-weight:700;}
+.pol-elo{font-size:12px;color:var(--gold);font-weight:700;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ NAME DIALOG ══ -->
+<div id="nameDialog">
+  <div class="name-box">
+    <h3>👋 Как тебя зовут?</h3>
+    <p>Имя будет видно в таблице лидеров</p>
+    <input class="online-input" id="nameInput" placeholder="Введи никнейм" maxlength="16" style="text-align:center;">
+    <button class="obtn pr" style="width:100%;" onclick="saveName()">Сохранить</button>
+  </div>
+</div>
+
+<!-- ══ SCREENS ══ -->
+
+<!-- MENU -->
+<div class="screen on" id="sMenu">
+  <div class="logo">ХОККЕЙ <em>2D</em></div>
+  <div class="logo-sub">Ice Arena</div>
+  <div class="menu-puck"></div>
+
+  <div class="profile-banner" id="profileBanner">
+    <span class="pban-trophy">🏆</span>
+    <div class="pban-info">
+      <div class="pban-name" id="bannerName">Игрок</div>
+      <div class="pban-elo" id="bannerElo">🏆 0 трофеев</div>
+    </div>
+    <button class="pban-edit" onclick="openNameDialog()">✏️ Имя</button>
+  </div>
+
+  <button class="mbtn mbtn-bot" onclick="startGame('bot')">
+    <span class="ico">🤖</span><span class="lbl">Играть с ботом<span class="sub">Один против ИИ • трофеи</span></span>
+  </button>
+  <button class="mbtn mbtn-fr" onclick="startGame('friend')">
+    <span class="ico">👥</span><span class="lbl">Играть с другом<span class="sub">На одном устройстве</span></span>
+  </button>
+  <button class="mbtn mbtn-on" onclick="goTab('sOnline')">
+    <span class="ico">🌐</span><span class="lbl">Онлайн<span class="sub">Реальные соперники</span></span>
+  </button>
+  <button class="mbtn mbtn-set" onclick="goTab('sSettings')">
+    <span class="ico">⚙️</span><span class="lbl">Настройки<span class="sub">Джойстик, размер</span></span>
+  </button>
+</div>
+
+<!-- TROPHIES -->
+<div class="screen" id="sTrophies">
+  <div style="padding:16px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px;">
+    <div class="trophy-card">
+      <div class="trophy-big">🏆</div>
+      <div class="trophy-count" id="eloDisplay">0</div>
+      <div class="trophy-label">Трофеи</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" id="statW">0</div><div class="stat-lbl">Побед</div></div>
+      <div class="stat-box"><div class="stat-num" id="statL">0</div><div class="stat-lbl">Поражений</div></div>
+      <div class="stat-box"><div class="stat-num" id="statD">0</div><div class="stat-lbl">Ничьих</div></div>
+      <div class="stat-box"><div class="stat-num" id="statG">0</div><div class="stat-lbl">Голов</div></div>
+    </div>
+    <div class="history-title">История игр</div>
+    <div id="historyList" style="display:flex;flex-direction:column;gap:8px;width:100%;"></div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="screen" id="sLeader">
+  <div class="lb-title">🏆 Таблица лидеров</div>
+  <div id="lbMyRow" class="lb-me" style="display:none">
+    <span class="lb-rank" id="lbMyRank">—</span>
+    <span class="lb-name" id="lbMyName">Ты</span>
+    <span class="lb-trophy">🏆</span>
+    <span class="lb-elo" id="lbMyElo">0</span>
+  </div>
+  <div id="lbList" class="lb-loading">Загрузка...</div>
+  <button class="lb-refresh" onclick="loadLeaderboard()">🔄 Обновить</button>
+  <div style="font-size:11px;color:rgba(255,255,255,.25);text-align:center;padding:4px 0;">Топ обновляется после каждой игры</div>
+</div>
+
+<!-- ONLINE -->
+<div class="screen" id="sOnline">
+  <div class="online-state" id="onlineIdle">
+    <div class="online-ico">🌐</div>
+    <div class="online-title">Онлайн</div>
+    <div class="online-desc">Играй против реальных соперников.<br>Трофеи начисляются как в обычной игре.</div>
+    <div class="online-badge" id="onlineBadge">⚙️ Настройка Firebase...</div>
+    <button class="obtn pr" id="btnFindMatch" onclick="findMatch()" style="width:220px;display:none">🔍 Найти матч</button>
+  </div>
+  <div class="matchmaking-box" id="mmBox" style="display:none">
+    <div class="mm-spinner"></div>
+    <div class="mm-status" id="mmStatus">Поиск соперника...</div>
+    <div class="mm-timer" id="mmTimer">0:00</div>
+    <button class="obtn danger" onclick="cancelMatch()">Отмена</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="sSettings">
+  <div style="padding:16px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;align-items:center;">
+    <div style="font-size:16px;font-weight:900;padding:4px 0;align-self:flex-start;">⚙️ Настройки управления</div>
+
+    <!-- Вкладки -->
+    <div class="set-tabs">
+      <button class="set-tab active" id="stab-joy" onclick="switchSetTab('joy')">🕹️ Джойстик</button>
+      <button class="set-tab" id="stab-touch" onclick="switchSetTab('touch')">👆 Касание</button>
+      <button class="set-tab" id="stab-other" onclick="switchSetTab('other')">🔧 Прочее</button>
+    </div>
+
+    <!-- Панель: Джойстик -->
+    <div class="set-panel on" id="spanel-joy">
+      <div class="set-row">
+        <span class="ico">🕹️</span>
+        <div class="lbl">Джойстик<span class="sub" id="joyLbl">Выключен</span></div>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="joyToggle" onchange="toggleJoy(this.checked)">
+          <div class="toggle-track"></div><div class="toggle-knob"></div>
+        </label>
+      </div>
+      <div class="set-row" id="joySizeRow" style="opacity:.4;pointer-events:none;">
+        <span class="ico">🔵</span>
+        <div class="lbl" style="flex:1">Размер<span class="sub" id="joySizeVal">Средний</span></div>
+        <input type="range" min="70" max="160" value="110" step="10" style="width:90px;accent-color:var(--gold);" oninput="changeJoySize(this.value)">
+      </div>
+      <div class="set-row" id="joy2Row" style="opacity:.4;pointer-events:none;">
+        <span class="ico">👥</span>
+        <div class="lbl">2-й джойстик<span class="sub">Для игры с другом</span></div>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="joy2Toggle">
+          <div class="toggle-track"></div><div class="toggle-knob"></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Панель: Касание -->
+    <div class="set-panel" id="spanel-touch">
+      <div style="font-size:12px;color:rgba(255,255,255,.45);line-height:1.6;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;">
+        Касание делит экран на две половины.<br>
+        Левая — Игрок 1, правая — Игрок 2.<br>
+        Тяни пальцем в любую сторону — персонаж следует за пальцем.
+      </div>
+      <div class="set-row">
+        <span class="ico">👆</span>
+        <div class="lbl">Касание: Игрок 1<span class="sub" id="touch1Lbl">Выключено</span></div>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="touch1Toggle" onchange="toggleTouch(1,this.checked)">
+          <div class="toggle-track"></div><div class="toggle-knob"></div>
+        </label>
+      </div>
+      <div class="set-row">
+        <span class="ico">👆</span>
+        <div class="lbl">Касание: Игрок 2<span class="sub" id="touch2Lbl">Выключено</span></div>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="touch2Toggle" onchange="toggleTouch(2,this.checked)">
+          <div class="toggle-track"></div><div class="toggle-knob"></div>
+        </label>
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.3);text-align:center;">
+        Можно включить одновременно джойстик и касание
+      </div>
+    </div>
+
+    <!-- Панель: Прочее -->
+    <div class="set-panel" id="spanel-other">
+      <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px;">Firebase (онлайн)</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.4);line-height:1.6;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;">
+        Для онлайна и таблицы лидеров нужен <strong style="color:#fff">бесплатный Firebase</strong>.<br>
+        Открой <code style="color:#88bbff">index.html</code> и замени <code style="color:#88bbff">FIREBASE CONFIG</code>.
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.8;">
+        1. <strong style="color:#88bbff">firebase.google.com</strong><br>
+        2. Создай проект → Realtime Database<br>
+        3. Скопируй конфиг в index.html<br>
+        4. Правила: <code>.read/.write = true</code>, <code>leaderboard .indexOn: elo</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CANVAS ── -->
+<canvas id="gc"></canvas>
+
+<!-- ── HUD ── -->
+<div id="hud">
+  <div class="hud-team"><div class="team-dot td-red"></div><div class="tname" id="n1">Игрок 1</div></div>
+  <div class="hud-center">
+    <div class="sc" id="s1">0</div><div class="sep">:</div>
+    <div class="tmr" id="tm">5:00</div>
+    <div class="sep">:</div><div class="sc" id="s2">0</div>
+  </div>
+  <div class="hud-team r"><div class="team-dot td-blue"></div><div class="tname" id="n2">Бот</div></div>
+</div>
+
+<!-- ── GOAL FLASH ── -->
+<div id="gf"><div class="gft">ГОЛ!</div></div>
+
+<!-- ── WIN OVERLAY ── -->
+<div class="overlay hide" id="winOv">
+  <div class="ov-title" id="winT">Победа!</div>
+  <div class="ov-sub" id="winS"></div>
+  <div class="ov-elo" id="winElo"></div>
+  <div class="ov-btns">
+    <button class="obtn pr" onclick="restartGame()">Ещё раз</button>
+    <button class="obtn sc2" onclick="goGameMenu()">Меню</button>
+  </div>
+</div>
+
+<!-- ── PAUSE OVERLAY ── -->
+<div class="overlay hide" id="pauseOv">
+  <div class="ov-title">Пауза</div>
+  <div class="ov-btns">
+    <button class="obtn pr" onclick="resumeGame()">Продолжить</button>
+    <button class="obtn sc2" onclick="goGameMenu()">Меню</button>
+  </div>
+</div>
+
+<!-- ── JOYSTICKS ── -->
+<div id="joyContainer">
+  <div class="joy-wrap left" id="joy1wrap">
+    <div class="joy-outer" id="joy1outer">
+      <div class="joy-inner" id="joy1inner"></div>
+    </div>
+  </div>
+  <div class="joy-wrap right" id="joy2wrap" style="display:none">
+    <div class="joy-outer" id="joy2outer">
+      <div class="joy-inner" id="joy2inner"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOUCH ZONES ── -->
+<div id="touchZones">
+  <div class="tz tz1" id="tz1"><div class="tz-label">← игрок 1</div></div>
+  <div class="tz tz2" id="tz2"><div class="tz-label">игрок 2 →</div></div>
+</div>
+
+<!-- SKINS -->
+<div class="screen" id="sSkins">
+  <div class="skins-title">🎨 Выбор скина</div>
+  <div class="skins-player-label">Твой скин</div>
+  <div class="skins-grid" id="skinGrid1"></div>
+  <div class="skins-player-label" style="margin-top:8px">Скин бота / Игрока 2</div>
+  <div class="skins-grid" id="skinGrid2"></div>
+</div>
+
+<!-- ONLINE PLAYERS -->
+<div class="screen" id="sPlayers">
+  <div class="online-count-card">
+    <div class="online-count-num" id="onlineCountNum">0</div>
+    <div class="online-count-lbl"><span class="online-count-dot"></span>игроков сейчас онлайн</div>
+    <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:4px;" id="onlineCountSub">Обновляется в реальном времени</div>
+  </div>
+  <div class="players-list-title">В очереди</div>
+  <div id="queueList" style="display:flex;flex-direction:column;gap:8px;">
+    <div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:12px;">Очередь пуста</div>
+  </div>
+  <div class="players-list-title" style="margin-top:4px;">Играют сейчас</div>
+  <div id="inGameList" style="display:flex;flex-direction:column;gap:8px;">
+    <div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:12px;">Нет активных матчей</div>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<div id="nav">
+  <button class="ntab active" id="tab-sMenu" onclick="goTab('sMenu')"><span class="nico">🏠</span>Меню</button>
+  <button class="ntab" id="tab-sTrophies" onclick="goTab('sTrophies')"><span class="nico">🏆</span>Трофеи</button>
+  <button class="ntab" id="tab-sLeader" onclick="goTab('sLeader');loadLeaderboard()"><span class="nico">📊</span>Топ</button>
+  <button class="ntab" id="tab-sOnline" onclick="goTab('sOnline')"><span class="nico">🌐</span>Онлайн</button>
+  <button class="ntab" id="tab-sPlayers" onclick="goTab('sPlayers');startWatchPlayers()"><span class="nico">👥</span>Онлайн</button>
+  <button class="ntab" id="tab-sSkins" onclick="goTab('sSkins');renderSkinGrids()"><span class="nico">🎨</span>Скины</button>
+  <button class="ntab" id="tab-sSettings" onclick="goTab('sSettings')"><span class="nico">⚙️</span>Настройки</button>
+</div>
+
+</div><!-- #app -->
+
+<!-- ══════════════════ FIREBASE ══════════════════ -->
+<!-- ЗАМЕНИ ЭТОТ КОНФИГ СВОИМ ИЗ FIREBASE CONSOLE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, push, remove, serverTimestamp, query, orderByChild, limitToLast }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// FIREBASE CONFIG — вставь свои данные сюда
+const firebaseConfig = {
+  apiKey: "AIzaSyAEh2zdXGxLS0SuzWiU9yfTfrkF7qwuxkg",
+  authDomain: "hockey-5bdeb.firebaseapp.com",
+  databaseURL: "https://hockey-5bdeb-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "hockey-5bdeb",
+  storageBucket: "hockey-5bdeb.firebasestorage.app",
+  messagingSenderId: "859197371253",
+  appId: "1:859197371253:web:ae88ccb144e2183a29d93c"
+};
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+let db = null;
+let firebaseOk = false;
+
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  firebaseOk = true;
+  console.log("Firebase OK");
+} catch(e) {
+  console.warn("Firebase not configured:", e.message);
+}
+
+// Expose firebase functions globally
+window._fb = {
+  ok: () => firebaseOk,
+  // Leaderboard
+  saveScore: async (uid, name, elo) => {
+    if(!firebaseOk) return;
+    await set(ref(db, `leaderboard/${uid}`), { name, elo, ts: Date.now() });
+  },
+  getTop: async () => {
+    if(!firebaseOk) return [];
+    const q = query(ref(db, 'leaderboard'), orderByChild('elo'), limitToLast(50));
+    const snap = await get(q);
+    if(!snap.exists()) return [];
+    const arr = [];
+    snap.forEach(c => arr.push({ uid: c.key, ...c.val() }));
+    return arr.sort((a,b) => b.elo - a.elo);
+  },
+  // Matchmaking
+  joinQueue: async (uid, name, elo) => {
+    if(!firebaseOk) return null;
+    const r = ref(db, `queue/${uid}`);
+    await set(r, { name, elo, ts: serverTimestamp() });
+    return r;
+  },
+  leaveQueue: async (uid) => {
+    if(!firebaseOk) return;
+    await remove(ref(db, `queue/${uid}`));
+  },
+  watchQueue: (cb) => {
+    if(!firebaseOk) return ()=>{};
+    const unsub = onValue(ref(db, 'queue'), snap => {
+      const players = [];
+      snap.forEach(c => players.push({ uid: c.key, ...c.val() }));
+      cb(players);
+    });
+    return unsub;
+  },
+  createMatch: async (matchId, data) => {
+    if(!firebaseOk) return;
+    await set(ref(db, `matches/${matchId}`), data);
+  },
+  watchMatch: (matchId, cb) => {
+    if(!firebaseOk) return ()=>{};
+    return onValue(ref(db, `matches/${matchId}`), snap => cb(snap.val()));
+  },
+  updateMatch: async (matchId, data) => {
+    if(!firebaseOk) return;
+    await set(ref(db, `matches/${matchId}`), data);
+  },
+  removeMatch: async (matchId) => {
+    if(!firebaseOk) return;
+    await remove(ref(db, `matches/${matchId}`));
+  },
+  watchMatch: (matchId, cb) => {
+    if(!firebaseOk) return ()=>{};
+    return onValue(ref(db, `matches/${matchId}`), snap => cb(snap.val()));
+  },
+  watchMatches: (cb) => {
+    if(!firebaseOk) return ()=>{};
+    return onValue(ref(db, 'matches'), snap => {
+      const matches = {};
+      snap.forEach(c => { matches[c.key] = c.val(); });
+      cb(matches);
+    });
+  },
+  // Presence — кто онлайн
+  setPresence: async (uid, name, elo, status) => {
+    if(!firebaseOk) return;
+    await set(ref(db, `presence/${uid}`), { name, elo, status, ts: Date.now() });
+  },
+  removePresence: async (uid) => {
+    if(!firebaseOk) return;
+    await remove(ref(db, `presence/${uid}`));
+  },
+  watchPresence: (cb) => {
+    if(!firebaseOk) return ()=>{};
+    return onValue(ref(db, 'presence'), snap => {
+      const players = [];
+      snap.forEach(c => players.push({ uid: c.key, ...c.val() }));
+      cb(players);
+    });
+  },
+  watchQueuePublic: (cb) => {
+    if(!firebaseOk) return ()=>{};
+    return onValue(ref(db, 'queue'), snap => {
+      const players = [];
+      snap.forEach(c => players.push({ uid: c.key, ...c.val() }));
+      cb(players);
+    });
+  }
+};
+
+window.dispatchEvent(new Event('firebaseReady'));
+</script>
+
+<script>
+// ══════════════════════════════════════════════════
+//  PLAYER PROFILE  (localStorage)
+// ══════════════════════════════════════════════════
+let profile = JSON.parse(localStorage.getItem('hockeyProfile') || 'null') || {
+  uid: 'u_' + Math.random().toString(36).slice(2,10),
+  name: 'Игрок',
+  elo: 0,
+  wins: 0, losses: 0, draws: 0, goals: 0,
+  history: []   // [{result, eloChange, score, vs}]
+};
+function saveProfile(){ localStorage.setItem('hockeyProfile', JSON.stringify(profile)); }
+
+
+// ══════════════════════════════════════════════════
+//  SKINS
+// ══════════════════════════════════════════════════
+const SKINS = [
+  { id:'classic',  name:'Классик',   team1Color:'#e03535', team2Color:'#2266dd', type:'classic' },
+  { id:'penguin',  name:'Пингвин',   team1Color:'#222255', team2Color:'#4466ff', type:'penguin' },
+  { id:'bear',     name:'Медведь',   team1Color:'#8B4513', team2Color:'#D2691E', type:'bear'    },
+  { id:'robot',    name:'Робот',     team1Color:'#445566', team2Color:'#889999', type:'robot'   },
+  { id:'snowman',  name:'Снеговик',  team1Color:'#aaddff', team2Color:'#cceeFF', type:'snowman' },
+  { id:'shark',    name:'Акула',     team1Color:'#336699', team2Color:'#6699cc', type:'shark'   },
+];
+
+// Load from profile
+if(!profile.skin1) profile.skin1 = 'classic';
+if(!profile.skin2) profile.skin2 = 'classic';
+
+function drawSkinPreview(canvas, skinId, team){
+  const ctx2 = canvas.getContext('2d');
+  const sz = canvas.width;
+  ctx2.clearRect(0,0,sz,sz);
+  // Ice bg
+  ctx2.fillStyle='#cde8f5';
+  ctx2.beginPath(); ctx2.arc(sz/2,sz/2,sz/2,0,Math.PI*2); ctx2.fill();
+  const r = sz*0.34;
+  const x = sz/2, y = sz/2+sz*0.05;
+  const skin = SKINS.find(s=>s.id===skinId);
+  if(!skin) return;
+  const col = team===1 ? skin.team1Color : skin.team2Color;
+  drawSkinOnCtx(ctx2, skin.type, x, y, r, col, team);
+}
+
+function drawSkinOnCtx(ctx2, type, x, y, r, col, team){
+  // Shadow
+  ctx2.save(); ctx2.globalAlpha=.15; ctx2.fillStyle='#000';
+  ctx2.beginPath(); ctx2.ellipse(x,y+r*.8,r*.8,r*.25,0,0,Math.PI*2); ctx2.fill(); ctx2.restore();
+
+  if(type==='classic'){ drawSkinClassic(ctx2,x,y,r,col,team); }
+  else if(type==='penguin'){ drawSkinPenguin(ctx2,x,y,r,col); }
+  else if(type==='bear'){ drawSkinBear(ctx2,x,y,r,col); }
+  else if(type==='robot'){ drawSkinRobot(ctx2,x,y,r,col); }
+  else if(type==='snowman'){ drawSkinSnowman(ctx2,x,y,r,col); }
+  else if(type==='shark'){ drawSkinShark(ctx2,x,y,r,col); }
+}
+
+function drawSkinClassic(ctx2,x,y,r,col,team){
+  // Body
+  ctx2.beginPath(); ctx2.arc(x,y,r,0,Math.PI*2);
+  ctx2.fillStyle=col; ctx2.fill();
+  ctx2.strokeStyle='#fff'; ctx2.lineWidth=r*.07; ctx2.stroke();
+  // Face
+  ctx2.beginPath(); ctx2.arc(x,y+r*.06,r*.72,0,Math.PI*2); ctx2.fillStyle='#ffd8b8'; ctx2.fill();
+  // Eyes
+  const ew=r*.18;
+  ctx2.fillStyle='#fff';
+  ctx2.beginPath(); ctx2.ellipse(x-r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.ellipse(x+r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx2.fill();
+  ctx2.fillStyle='#111';
+  ctx2.beginPath(); ctx2.arc(x-r*.19,y-r*.02,ew*.5,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.25,y-r*.02,ew*.5,0,Math.PI*2); ctx2.fill();
+  // Smile
+  ctx2.strokeStyle='rgba(0,0,0,.3)'; ctx2.lineWidth=r*.06; ctx2.lineCap='round';
+  ctx2.beginPath(); ctx2.arc(x,y+r*.16,r*.25,.2,Math.PI-.2); ctx2.stroke();
+  // Hat
+  ctx2.fillStyle=col;
+  ctx2.beginPath(); ctx2.ellipse(x,y-r*.58,r*.7,r*.15,0,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath();
+  ctx2.moveTo(x-r*.48,y-r*.58); ctx2.lineTo(x-r*.4,y-r*1.08);
+  ctx2.lineTo(x+r*.4,y-r*1.08); ctx2.lineTo(x+r*.48,y-r*.58); ctx2.closePath();
+  ctx2.fill();
+  // Hat stripe
+  ctx2.fillStyle='rgba(255,255,255,.5)';
+  ctx2.fillRect(x-r*.42,y-r*.8,r*.84,r*.09);
+}
+
+function drawSkinPenguin(ctx2,x,y,r,col){
+  // Body black
+  ctx2.beginPath(); ctx2.arc(x,y,r,0,Math.PI*2); ctx2.fillStyle='#111'; ctx2.fill();
+  // White belly
+  ctx2.beginPath(); ctx2.ellipse(x,y+r*.15,r*.52,r*.65,0,0,Math.PI*2); ctx2.fillStyle='#fff'; ctx2.fill();
+  // Blue tint on top
+  ctx2.beginPath(); ctx2.arc(x,y-r*.1,r*.75,Math.PI,0); ctx2.fillStyle=col; ctx2.fill();
+  // Eyes white
+  ctx2.fillStyle='#fff';
+  ctx2.beginPath(); ctx2.arc(x-r*.22,y-r*.12,r*.16,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.22,y-r*.12,r*.16,0,Math.PI*2); ctx2.fill();
+  // Pupils
+  ctx2.fillStyle='#111';
+  ctx2.beginPath(); ctx2.arc(x-r*.19,y-r*.1,r*.09,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.24,y-r*.1,r*.09,0,Math.PI*2); ctx2.fill();
+  // Beak orange
+  ctx2.fillStyle='#ff9020';
+  ctx2.beginPath(); ctx2.moveTo(x-r*.12,y+r*.08); ctx2.lineTo(x+r*.12,y+r*.08); ctx2.lineTo(x,y+r*.28); ctx2.closePath(); ctx2.fill();
+  // Scarf
+  ctx2.strokeStyle=col; ctx2.lineWidth=r*.14; ctx2.lineCap='round';
+  ctx2.beginPath(); ctx2.arc(x,y+r*.2,r*.55,-0.4,Math.PI+0.4); ctx2.stroke();
+}
+
+function drawSkinBear(ctx2,x,y,r,col){
+  // Ears
+  ctx2.fillStyle=col;
+  ctx2.beginPath(); ctx2.arc(x-r*.6,y-r*.7,r*.28,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.6,y-r*.7,r*.28,0,Math.PI*2); ctx2.fill();
+  ctx2.fillStyle='#e8957a';
+  ctx2.beginPath(); ctx2.arc(x-r*.6,y-r*.7,r*.16,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.6,y-r*.7,r*.16,0,Math.PI*2); ctx2.fill();
+  // Body
+  ctx2.beginPath(); ctx2.arc(x,y,r,0,Math.PI*2); ctx2.fillStyle=col; ctx2.fill();
+  ctx2.strokeStyle='rgba(0,0,0,.2)'; ctx2.lineWidth=r*.05; ctx2.stroke();
+  // Muzzle
+  ctx2.beginPath(); ctx2.ellipse(x,y+r*.18,r*.42,r*.32,0,0,Math.PI*2); ctx2.fillStyle='#e8a882'; ctx2.fill();
+  // Eyes
+  ctx2.fillStyle='#111';
+  ctx2.beginPath(); ctx2.arc(x-r*.24,y-r*.12,r*.1,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.24,y-r*.12,r*.1,0,Math.PI*2); ctx2.fill();
+  // Shine
+  ctx2.fillStyle='#fff';
+  ctx2.beginPath(); ctx2.arc(x-r*.21,y-r*.15,r*.04,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.27,y-r*.15,r*.04,0,Math.PI*2); ctx2.fill();
+  // Nose
+  ctx2.fillStyle='#222';
+  ctx2.beginPath(); ctx2.ellipse(x,y+r*.08,r*.14,r*.1,0,0,Math.PI*2); ctx2.fill();
+  // Smile
+  ctx2.strokeStyle='#333'; ctx2.lineWidth=r*.06;
+  ctx2.beginPath(); ctx2.arc(x,y+r*.22,r*.2,.2,Math.PI-.2); ctx2.stroke();
+}
+
+function drawSkinRobot(ctx2,x,y,r,col){
+  // Body — square-ish
+  ctx2.fillStyle=col;
+  const rr=r*.9;
+  ctx2.beginPath(); ctx2.roundRect(x-rr,y-rr,rr*2,rr*2,rr*.2); ctx2.fill();
+  ctx2.strokeStyle='rgba(255,255,255,.3)'; ctx2.lineWidth=r*.06; ctx2.stroke();
+  // Antenna
+  ctx2.strokeStyle='#aaa'; ctx2.lineWidth=r*.07;
+  ctx2.beginPath(); ctx2.moveTo(x,y-rr); ctx2.lineTo(x,y-rr-r*.3); ctx2.stroke();
+  ctx2.fillStyle='#f0c030';
+  ctx2.beginPath(); ctx2.arc(x,y-rr-r*.3,r*.1,0,Math.PI*2); ctx2.fill();
+  // Face plate lighter
+  ctx2.fillStyle='rgba(255,255,255,.1)';
+  ctx2.beginPath(); ctx2.roundRect(x-r*.55,y-r*.55,r*1.1,r*1.1,r*.1); ctx2.fill();
+  // Eyes — rectangular LED
+  ctx2.fillStyle='#00ffcc';
+  ctx2.beginPath(); ctx2.roundRect(x-r*.42,y-r*.22,r*.3,r*.18,r*.04); ctx2.fill();
+  ctx2.beginPath(); ctx2.roundRect(x+r*.12,y-r*.22,r*.3,r*.18,r*.04); ctx2.fill();
+  // Mouth — speaker grille
+  ctx2.strokeStyle='#00ffcc'; ctx2.lineWidth=r*.05;
+  for(let i=0;i<3;i++){
+    ctx2.beginPath(); ctx2.moveTo(x-r*.28,y+r*.1+i*r*.1); ctx2.lineTo(x+r*.28,y+r*.1+i*r*.1); ctx2.stroke();
+  }
+  // Bolts
+  ctx2.fillStyle='rgba(255,255,255,.4)';
+  [[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7],[r*.7,r*.7]].forEach(([dx,dy])=>{
+    ctx2.beginPath(); ctx2.arc(x+dx,y+dy,r*.08,0,Math.PI*2); ctx2.fill();
+  });
+}
+
+function drawSkinSnowman(ctx2,x,y,r,col){
+  // Body — white
+  ctx2.beginPath(); ctx2.arc(x,y,r,0,Math.PI*2); ctx2.fillStyle='#eef6ff'; ctx2.fill();
+  ctx2.strokeStyle='#cce0ff'; ctx2.lineWidth=r*.06; ctx2.stroke();
+  // Buttons
+  ctx2.fillStyle='#334';
+  [y-r*.05,y+r*.3].forEach(by=>{ ctx2.beginPath(); ctx2.arc(x,by,r*.08,0,Math.PI*2); ctx2.fill(); });
+  // Eyes coal
+  ctx2.fillStyle='#111';
+  ctx2.beginPath(); ctx2.arc(x-r*.22,y-r*.28,r*.1,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.22,y-r*.28,r*.1,0,Math.PI*2); ctx2.fill();
+  // Carrot nose
+  ctx2.fillStyle='#ff8020';
+  ctx2.beginPath(); ctx2.moveTo(x-r*.14,y-r*.08); ctx2.lineTo(x+r*.14,y-r*.08); ctx2.lineTo(x,y+r*.1); ctx2.closePath(); ctx2.fill();
+  // Smile from dots
+  for(let i=0;i<5;i++){
+    const a=.4+i*.4;
+    ctx2.fillStyle='#111';
+    ctx2.beginPath(); ctx2.arc(x+Math.cos(a)*r*.22,y+r*.2-Math.abs(Math.sin(a))*r*.08,r*.05,0,Math.PI*2); ctx2.fill();
+  }
+  // Hat
+  ctx2.fillStyle=col;
+  ctx2.beginPath(); ctx2.ellipse(x,y-r*.6,r*.65,r*.14,0,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.moveTo(x-r*.44,y-r*.6); ctx2.lineTo(x-r*.35,y-r*1.15); ctx2.lineTo(x+r*.35,y-r*1.15); ctx2.lineTo(x+r*.44,y-r*.6); ctx2.closePath(); ctx2.fill();
+  // Hat band
+  ctx2.strokeStyle='rgba(255,80,80,.8)'; ctx2.lineWidth=r*.1;
+  ctx2.beginPath(); ctx2.moveTo(x-r*.4,y-r*.7); ctx2.lineTo(x+r*.4,y-r*.7); ctx2.stroke();
+}
+
+function drawSkinShark(ctx2,x,y,r,col){
+  // Body
+  ctx2.beginPath(); ctx2.arc(x,y,r,0,Math.PI*2); ctx2.fillStyle=col; ctx2.fill();
+  ctx2.strokeStyle='rgba(255,255,255,.2)'; ctx2.lineWidth=r*.05; ctx2.stroke();
+  // White belly
+  ctx2.beginPath(); ctx2.ellipse(x,y+r*.25,r*.5,r*.55,0,0,Math.PI*2); ctx2.fillStyle='#eef4ff'; ctx2.fill();
+  // Dorsal fin on top
+  ctx2.fillStyle=col;
+  ctx2.beginPath(); ctx2.moveTo(x,y-r*.95); ctx2.lineTo(x-r*.2,y-r*.55); ctx2.lineTo(x+r*.25,y-r*.55); ctx2.closePath(); ctx2.fill();
+  // Eyes
+  ctx2.fillStyle='#111';
+  ctx2.beginPath(); ctx2.arc(x-r*.25,y-r*.2,r*.12,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.25,y-r*.2,r*.12,0,Math.PI*2); ctx2.fill();
+  ctx2.fillStyle='#fff';
+  ctx2.beginPath(); ctx2.arc(x-r*.22,y-r*.23,r*.05,0,Math.PI*2); ctx2.fill();
+  ctx2.beginPath(); ctx2.arc(x+r*.28,y-r*.23,r*.05,0,Math.PI*2); ctx2.fill();
+  // Teeth grin
+  ctx2.fillStyle='#fff';
+  ctx2.beginPath(); ctx2.moveTo(x-r*.32,y+r*.08); ctx2.lineTo(x+r*.32,y+r*.08); ctx2.lineTo(x+r*.28,y+r*.28); ctx2.lineTo(x-r*.28,y+r*.28); ctx2.closePath(); ctx2.fill();
+  ctx2.strokeStyle=col; ctx2.lineWidth=r*.06;
+  for(let i=0;i<4;i++){
+    const tx=x-r*.24+i*r*.16;
+    ctx2.beginPath(); ctx2.moveTo(tx,y+r*.08); ctx2.lineTo(tx,y+r*.25); ctx2.stroke();
+  }
+}
+
+function renderSkinGrids(){
+  [1,2].forEach(player=>{
+    const gridId = player===1?'skinGrid1':'skinGrid2';
+    const grid = document.getElementById(gridId);
+    grid.innerHTML='';
+    SKINS.forEach(skin=>{
+      const card = document.createElement('div');
+      card.className='skin-card' + (profile['skin'+player]===skin.id?' selected':'');
+      const cv = document.createElement('canvas');
+      cv.width=80; cv.height=80;
+      drawSkinPreview(cv, skin.id, player);
+      const nm = document.createElement('div');
+      nm.className='skin-name'; nm.textContent=skin.name;
+      const ck = document.createElement('div');
+      ck.className='skin-check'; ck.textContent=profile['skin'+player]===skin.id?'✅':'';
+      card.appendChild(cv); card.appendChild(nm); card.appendChild(ck);
+      card.onclick=()=>{
+        profile['skin'+player]=skin.id;
+        saveProfile();
+        renderSkinGrids();
+      };
+      grid.appendChild(card);
+    });
+  });
+}
+window.renderSkinGrids = renderSkinGrids;
+
+function getSkinForPlayer(team){
+  const skinId = profile['skin'+team] || 'classic';
+  return SKINS.find(s=>s.id===skinId) || SKINS[0];
+}
+
+function updateProfileUI(){
+  document.getElementById('bannerName').textContent = profile.name;
+  document.getElementById('bannerElo').textContent  = '🏆 ' + profile.elo + ' трофеев';
+  document.getElementById('eloDisplay').textContent = profile.elo;
+  document.getElementById('statW').textContent = profile.wins;
+  document.getElementById('statL').textContent = profile.losses;
+  document.getElementById('statD').textContent = profile.draws;
+  document.getElementById('statG').textContent = profile.goals;
+  renderHistory();
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  if(!profile.history.length){ list.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:16px;">Ещё нет сыгранных игр</div>'; return; }
+  list.innerHTML = profile.history.slice().reverse().slice(0,20).map(h=>{
+    const rCls = h.result==='win'?'win':h.result==='lose'?'lose':'draw';
+    const rTxt = h.result==='win'?'Победа':h.result==='lose'?'Поражение':'Ничья';
+    const chCls = h.eloChange>0?'pos':h.eloChange<0?'neg':'zero';
+    const chTxt = h.eloChange>0?'+'+h.eloChange:h.eloChange===0?'±0':h.eloChange;
+    return `<div class="hist-item">
+      <span class="hist-result ${rCls}">${rTxt}</span>
+      <span style="font-size:12px;color:rgba(255,255,255,.4)">${h.score} · vs ${h.vs}</span>
+      <span class="hist-change ${chCls}">${chTxt} 🏆</span>
+    </div>`;
+  }).join('');
+}
+
+function addHistory(result, eloChange, score, vs){
+  profile.history.push({ result, eloChange, score, vs });
+  if(profile.history.length > 100) profile.history.shift();
+}
+
+// ── Name dialog ──
+function openNameDialog(){
+  document.getElementById('nameInput').value = profile.name;
+  document.getElementById('nameDialog').classList.add('on');
+}
+function saveName(){
+  const v = document.getElementById('nameInput').value.trim();
+  if(v.length < 1) return;
+  profile.name = v.slice(0,16);
+  saveProfile(); updateProfileUI();
+  document.getElementById('nameDialog').classList.remove('on');
+  if(window._fb?.ok()) window._fb.saveScore(profile.uid, profile.name, profile.elo);
+}
+document.getElementById('nameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') saveName(); });
+
+// Show name dialog on first launch
+if(profile.name === 'Игрок') setTimeout(openNameDialog, 600);
+
+// ══════════════════════════════════════════════════
+//  NAV TABS
+// ══════════════════════════════════════════════════
+const screens = ['sMenu','sTrophies','sLeader','sOnline','sPlayers','sSkins','sSettings'];
+function goTab(id){
+  screens.forEach(s=>{
+    document.getElementById(s).classList.toggle('on', s===id);
+    const t = document.getElementById('tab-'+s);
+    if(t) t.classList.toggle('active', s===id);
+  });
+  updateProfileUI();
+}
+
+// Show nav on load
+document.getElementById('nav').classList.add('on');
+screens.forEach(s => document.getElementById(s).style.bottom='56px');
+updateProfileUI();
+
+// ══════════════════════════════════════════════════
+//  LEADERBOARD
+// ══════════════════════════════════════════════════
+async function loadLeaderboard(){
+  document.getElementById('lbList').innerHTML = '<div class="lb-loading">Загрузка...</div>';
+  if(!window._fb?.ok()){
+    document.getElementById('lbList').innerHTML = '<div class="lb-loading">⚠️ Firebase не настроен.<br>Добавь конфиг в index.html</div>';
+    return;
+  }
+  const top = await window._fb.getTop();
+  if(!top.length){
+    document.getElementById('lbList').innerHTML = '<div class="lb-loading">Таблица пуста — будь первым!</div>';
+    return;
+  }
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('lbList').innerHTML = top.slice(0,50).map((p,i)=>{
+    const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    const rank = i<3 ? medals[i] : (i+1);
+    const isMe = p.uid === profile.uid;
+    return `<div class="lb-row ${cls}" ${isMe?'style="outline:1px solid rgba(240,192,48,.5)"':''}>
+      <span class="lb-rank">${rank}</span>
+      <span class="lb-name">${p.name}${isMe?' (ты)':''}</span>
+      <span class="lb-trophy">🏆</span>
+      <span class="lb-elo">${p.elo}</span>
+    </div>`;
+  }).join('');
+
+  // My rank
+  const myIdx = top.findIndex(p=>p.uid===profile.uid);
+  if(myIdx>=0){
+    document.getElementById('lbMyRank').textContent = myIdx+1;
+    document.getElementById('lbMyName').textContent = profile.name;
+    document.getElementById('lbMyElo').textContent  = profile.elo;
+    document.getElementById('lbMyRow').style.display='flex';
+  }
+}
+window.loadLeaderboard = loadLeaderboard;
+
+// ══════════════════════════════════════════════════
+//  MATCHMAKING + ONLINE GAME  (Firebase Realtime)
+// ══════════════════════════════════════════════════
+let mmUnsub=null, mmMatchUnsub=null, mmInterval=null, mmSec=0;
+let onlineMatchId=null, onlineRole=null, onlineOpponent=null;
+let onlinePushInterval=null;
+let _guestDx=0, _guestDy=0;
+
+// ── Присутствие (появляемся онлайн) ──
+function goOnline(){
+  if(window._fb?.ok())
+    window._fb.setPresence(profile.uid, profile.name, profile.elo, 'online');
+}
+function goOffline(){
+  if(window._fb?.ok())
+    window._fb.removePresence(profile.uid);
+}
+window.addEventListener('beforeunload', goOffline);
+
+// ── Поиск матча ──
+window.findMatch = async function(){
+  if(!window._fb?.ok()){ alert('Firebase не подключён!'); return; }
+
+  document.getElementById('onlineIdle').style.display='none';
+  document.getElementById('mmBox').style.display='flex';
+  document.getElementById('mmStatus').textContent='Поиск соперника...';
+  mmSec=0; clearInterval(mmInterval);
+  mmInterval=setInterval(()=>{
+    mmSec++;
+    const m=Math.floor(mmSec/60),s=mmSec%60;
+    document.getElementById('mmTimer').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  },1000);
+
+  // Обновляем присутствие
+  await window._fb.setPresence(profile.uid, profile.name, profile.elo, 'searching');
+
+  // Записываемся в очередь
+  await window._fb.joinQueue(profile.uid, profile.name, profile.elo);
+
+  // Слушаем очередь
+  if(mmUnsub){ mmUnsub(); mmUnsub=null; }
+  mmUnsub = window._fb.watchQueue(async players=>{
+    const others = players.filter(p=>p.uid!==profile.uid);
+    if(others.length===0) return;
+
+    // Сортируем по близости Эло
+    const opponent = others.sort((a,b)=>Math.abs(a.elo-profile.elo)-Math.abs(b.elo-profile.elo))[0];
+
+    // Определяем кто хост по uid (меньший = хост)
+    const amHost = profile.uid < opponent.uid;
+    const matchId = [profile.uid, opponent.uid].sort().join('__vs__');
+
+    if(amHost){
+      // Я хост — останавливаем слушание очереди, создаём матч
+      if(mmUnsub){ mmUnsub(); mmUnsub=null; }
+      document.getElementById('mmStatus').textContent='Соперник найден! Запуск...';
+
+      await window._fb.leaveQueue(profile.uid);
+      await window._fb.setPresence(profile.uid, profile.name, profile.elo, 'playing');
+
+      await window._fb.createMatch(matchId, {
+        host:  {uid:profile.uid,  name:profile.name,  elo:profile.elo},
+        guest: {uid:opponent.uid, name:opponent.name, elo:opponent.elo},
+        state: 'playing', sc1:0, sc2:0,
+        px1:0,py1:0,px2:0,py2:0,puckX:0,puckY:0,
+        pvx:0,pvy:0, timeLeft:GAME_SEC, ts:Date.now()
+      });
+
+      clearInterval(mmInterval);
+      onlineMatchId=matchId; onlineRole='host'; onlineOpponent=opponent;
+      _startOnlineGame(matchId,'host',opponent);
+
+    } else {
+      // Я гость — жду пока хост создаст матч
+      document.getElementById('mmStatus').textContent='Соперник найден! Подключение...';
+      if(mmMatchUnsub) return;
+
+      mmMatchUnsub = window._fb.watchMatch(matchId, data=>{
+        if(!data || data.state!=='playing') return;
+        if(mmMatchUnsub){ mmMatchUnsub(); mmMatchUnsub=null; }
+        if(mmUnsub){ mmUnsub(); mmUnsub=null; }
+        clearInterval(mmInterval);
+        window._fb.leaveQueue(profile.uid);
+        window._fb.setPresence(profile.uid, profile.name, profile.elo, 'playing');
+        onlineMatchId=matchId; onlineRole='guest'; onlineOpponent=data.host;
+        _startOnlineGame(matchId,'guest',data.host);
+      });
+    }
+  });
+};
+
+window.cancelMatch = function(){
+  if(mmUnsub){ mmUnsub(); mmUnsub=null; }
+  if(mmMatchUnsub){ mmMatchUnsub(); mmMatchUnsub=null; }
+  clearInterval(mmInterval);
+  window._fb?.leaveQueue(profile.uid);
+  window._fb?.setPresence(profile.uid, profile.name, profile.elo, 'online');
+  document.getElementById('mmBox').style.display='none';
+  document.getElementById('onlineIdle').style.display='flex';
+};
+
+// ── Запуск онлайн-игры ──
+function _startOnlineGame(matchId, role, opponent){
+  gameMode = role==='host' ? 'online_host' : 'online_guest';
+  gameState='playing';
+  sc1=0; sc2=0; timeLeft=GAME_SEC; lastTs=0; goalCD=0;
+
+  document.getElementById('nav').classList.remove('on');
+  screens.forEach(s=>{
+    document.getElementById(s).classList.remove('on');
+    document.getElementById(s).style.display='none';
+  });
+  document.getElementById('hud').style.display='flex';
+  canvas.style.display='block';
+  document.getElementById('winOv').classList.add('hide');
+  document.getElementById('pauseOv').classList.add('hide');
+  document.getElementById('mmBox').style.display='none';
+  document.getElementById('onlineIdle').style.display='flex';
+
+  if(role==='host'){
+    document.getElementById('n1').textContent=profile.name;
+    document.getElementById('n2').textContent=opponent.name;
+  } else {
+    document.getElementById('n1').textContent=opponent.name;
+    document.getElementById('n2').textContent=profile.name;
+  }
+
+  if(joyEnabled){
+    document.getElementById('joyContainer').style.display='block';
+    document.getElementById('joy2wrap').style.display='none';
+  }
+  updateTouchZones();
+  resize(); initObjs(); updateHUD();
+
+  if(role==='host'){
+    // Хост: считает физику, пушит состояние 20 раз/сек
+    clearInterval(onlinePushInterval);
+    onlinePushInterval=setInterval(async()=>{
+      if(gameState!=='playing') return;
+      await window._fb.updateMatch(matchId,{
+        state:'playing', sc1, sc2,
+        timeLeft:Math.round(timeLeft),
+        px1:Math.round(p1.x), py1:Math.round(p1.y),
+        vx1:Math.round(p1.vx), vy1:Math.round(p1.vy),
+        px2:Math.round(p2.x), py2:Math.round(p2.y),
+        vx2:Math.round(p2.vx), vy2:Math.round(p2.vy),
+        puckX:Math.round(puck.x), puckY:Math.round(puck.y),
+        pvx:Math.round(puck.vx), pvy:Math.round(puck.vy),
+        ts:Date.now()
+      });
+    },50);
+
+    // Слушаем ввод гостя
+    window._fb.watchMatch(matchId+'__guest_input', data=>{
+      if(data && typeof data.dx==='number'){
+        _guestDx=data.dx; _guestDy=data.dy;
+      }
+    });
+
+  } else {
+    // Гость: читает состояние от хоста
+    window._fb.watchMatch(matchId, data=>{
+      if(!data || data.state!=='playing') return;
+      p1.x=data.px1||CX; p1.y=data.py1||CY;
+      p1.vx=data.vx1||0; p1.vy=data.vy1||0;
+      p2.x=data.px2||CX; p2.y=data.py2||CY;
+      puck.x=data.puckX||CX; puck.y=data.puckY||CY;
+      puck.vx=data.pvx||0; puck.vy=data.pvy||0;
+      sc1=data.sc1||0; sc2=data.sc2||0;
+      if(data.timeLeft) timeLeft=data.timeLeft;
+      updateHUD();
+      // Проверяем конец игры
+      if(sc1>=MAX_G||sc2>=MAX_G) endGame();
+    });
+
+    // Гость пушит свой ввод хосту
+    clearInterval(onlinePushInterval);
+    onlinePushInterval=setInterval(async()=>{
+      if(gameState!=='playing') return;
+      const dir=getDir1(); // гость управляет p2 на экране хоста
+      await window._fb.updateMatch(matchId+'__guest_input',{
+        dx:dir.x, dy:dir.y, ts:Date.now()
+      });
+    },50);
+  }
+
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+
+// ── Экран "Игроки онлайн" ──
+let playersWatchUnsub=null, queueWatchUnsub=null;
+
+function startWatchPlayers(){
+  if(!window._fb?.ok()){
+    document.getElementById('onlineCountNum').textContent='?';
+    document.getElementById('onlineCountSub').textContent='Firebase не подключён';
+    return;
+  }
+
+  // Слушаем присутствие
+  if(playersWatchUnsub){ playersWatchUnsub(); }
+  playersWatchUnsub = window._fb.watchPresence(players=>{
+    const now = Date.now();
+    // Фильтруем — только активные за последние 30 сек
+    const active = players.filter(p=>now-p.ts<30000);
+    document.getElementById('onlineCountNum').textContent=active.length;
+  });
+
+  // Слушаем очередь
+  if(queueWatchUnsub){ queueWatchUnsub(); }
+  queueWatchUnsub = window._fb.watchQueuePublic(players=>{
+    const qList=document.getElementById('queueList');
+    if(!players.length){
+      qList.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:12px;">Очередь пуста</div>';
+      return;
+    }
+    qList.innerHTML=players.map(p=>`
+      <div class="player-online-row in-queue">
+        <span class="pol-status queue">В поиске</span>
+        <span class="pol-name">${p.name||'Игрок'}</span>
+        <span class="pol-elo">🏆 ${p.elo||0}</span>
+      </div>`).join('');
+  });
+
+  // Слушаем матчи
+  window._fb.watchMatches(matches=>{
+    const gmList=document.getElementById('inGameList');
+    const active=Object.values(matches).filter(m=>m&&m.state==='playing');
+    if(!active.length){
+      gmList.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:12px;">Нет активных матчей</div>';
+      return;
+    }
+    gmList.innerHTML=active.map(m=>`
+      <div class="player-online-row in-game">
+        <span class="pol-status game">Играют</span>
+        <span class="pol-name">${m.host?.name||'?'} vs ${m.guest?.name||'?'}</span>
+        <span class="pol-elo">${m.sc1||0}:${m.sc2||0}</span>
+      </div>`).join('');
+  });
+}
+window.startWatchPlayers=startWatchPlayers;
+
+// ══════════════════════════════════════════════════
+//  JOYSTICK SETUP
+// ══════════════════════════════════════════════════
+let joyEnabled = false;
+const joyState = {
+  j1: { dx:0, dy:0, active:false },
+  j2: { dx:0, dy:0, active:false }
+};
+
+function toggleJoy(on){
+  joyEnabled = on;
+  document.getElementById('joyLbl').textContent = on ? 'Включён' : 'Выключен';
+  const sizeRow = document.getElementById('joySizeRow');
+  const joy2Row = document.getElementById('joy2Row');
+  sizeRow.style.opacity = on?'1':'0.4'; sizeRow.style.pointerEvents=on?'all':'none';
+  joy2Row.style.opacity = on?'1':'0.4'; joy2Row.style.pointerEvents=on?'all':'none';
+}
+window.toggleJoy = toggleJoy;
+
+function changeJoySize(v){
+  v = parseInt(v);
+  document.documentElement.style.setProperty('--joy-outer', v+'px');
+  document.documentElement.style.setProperty('--joy-inner', Math.round(v*0.42)+'px');
+  const labels={70:'Маленький',90:'Средний',110:'Средний',130:'Большой',150:'Очень большой',160:'Очень большой'};
+  document.getElementById('joySizeVal').textContent = labels[v] || 'Большой';
+}
+window.changeJoySize = changeJoySize;
+
+
+// ══════════════════════════════════════════════════
+//  TOUCH INPUT (касание экрана)
+// ══════════════════════════════════════════════════
+const touchInput = {
+  p1: { active:false, dx:0, dy:0, startX:0, startY:0, id:null },
+  p2: { active:false, dx:0, dy:0, startX:0, startY:0, id:null }
+};
+let touch1Enabled = false, touch2Enabled = false;
+
+function toggleTouch(player, on){
+  if(player===1){ touch1Enabled=on; document.getElementById('touch1Lbl').textContent=on?'Включено':'Выключено'; }
+  else          { touch2Enabled=on; document.getElementById('touch2Lbl').textContent=on?'Включено':'Выключено'; }
+  updateTouchZones();
+}
+window.toggleTouch = toggleTouch;
+
+function updateTouchZones(){
+  const tz = document.getElementById('touchZones');
+  const tz2 = document.getElementById('tz2');
+  if(gameState!=='playing'){ tz.classList.remove('on'); return; }
+  tz.classList.toggle('on', touch1Enabled || touch2Enabled);
+  tz2.style.pointerEvents = touch2Enabled ? 'all' : 'none';
+}
+
+function setupTouchZones(){
+  const tz1 = document.getElementById('tz1');
+  const tz2 = document.getElementById('tz2');
+
+  function startTouch(state, e, el){
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    if(state.id !== null) return;
+    state.id = t.identifier;
+    state.startX = t.clientX;
+    state.startY = t.clientY;
+    state.active = true;
+    state.dx = 0; state.dy = 0;
+  }
+  function moveTouch(state, e){
+    e.preventDefault();
+    for(const t of e.changedTouches){
+      if(t.identifier !== state.id) continue;
+      const dx = t.clientX - state.startX;
+      const dy = t.clientY - state.startY;
+      const dist = Math.hypot(dx, dy);
+      const maxR = 60;
+      if(dist > 6){
+        state.dx = Math.max(-1, Math.min(1, dx/maxR));
+        state.dy = Math.max(-1, Math.min(1, dy/maxR));
+      } else {
+        state.dx = 0; state.dy = 0;
+      }
+      // Сдвигаем стартовую точку если палец ушёл далеко (следящий джойстик)
+      if(dist > maxR){
+        state.startX += dx - dx/dist*maxR;
+        state.startY += dy - dy/dist*maxR;
+      }
+    }
+  }
+  function endTouch(state, e){
+    for(const t of e.changedTouches){
+      if(t.identifier === state.id){
+        state.active=false; state.dx=0; state.dy=0; state.id=null;
+      }
+    }
+  }
+
+  tz1.addEventListener('touchstart', e=>{ if(touch1Enabled) startTouch(touchInput.p1,e,tz1); },{passive:false});
+  tz1.addEventListener('touchmove',  e=>{ if(touch1Enabled) moveTouch(touchInput.p1,e); },{passive:false});
+  tz1.addEventListener('touchend',   e=>{ endTouch(touchInput.p1,e); },{passive:false});
+  tz1.addEventListener('touchcancel',e=>{ endTouch(touchInput.p1,e); },{passive:false});
+
+  tz2.addEventListener('touchstart', e=>{ if(touch2Enabled) startTouch(touchInput.p2,e,tz2); },{passive:false});
+  tz2.addEventListener('touchmove',  e=>{ if(touch2Enabled) moveTouch(touchInput.p2,e); },{passive:false});
+  tz2.addEventListener('touchend',   e=>{ endTouch(touchInput.p2,e); },{passive:false});
+  tz2.addEventListener('touchcancel',e=>{ endTouch(touchInput.p2,e); },{passive:false});
+}
+setupTouchZones();
+
+// ── Настройки: переключение вкладок ──
+function switchSetTab(name){
+  ['joy','touch','other'].forEach(n=>{
+    document.getElementById('stab-'+n).classList.toggle('active', n===name);
+    document.getElementById('spanel-'+n).classList.toggle('on', n===name);
+  });
+}
+window.switchSetTab = switchSetTab;
+
+function setupJoystick(outerId, innerId, stateKey){
+  const outer = document.getElementById(outerId);
+  const inner = document.getElementById(innerId);
+  let tid = null;
+
+  function getCenter(){
+    const r = outer.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2, rad: r.width/2 };
+  }
+
+  function onMove(cx, cy){
+    const c = getCenter();
+    let dx = cx - c.x, dy = cy - c.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    const maxR = c.rad - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--joy-inner'))/2 - 4;
+    if(dist > maxR){ dx = dx/dist*maxR; dy = dy/dist*maxR; }
+    inner.style.left = (c.rad + dx) + 'px';
+    inner.style.top  = (c.rad + dy) + 'px';
+    const norm = Math.max(dist, 0.01);
+    joyState[stateKey].dx = dist > 8 ? dx/maxR : 0;
+    joyState[stateKey].dy = dist > 8 ? dy/maxR : 0;
+  }
+
+  function onEnd(){
+    const c = getCenter();
+    inner.style.left = c.rad + 'px';
+    inner.style.top  = c.rad  + 'px';
+    joyState[stateKey].dx = 0;
+    joyState[stateKey].dy = 0;
+    joyState[stateKey].active = false;
+    inner.classList.remove('active');
+    tid = null;
+  }
+
+  outer.addEventListener('touchstart', e=>{
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    tid = t.identifier;
+    joyState[stateKey].active = true;
+    inner.classList.add('active');
+    onMove(t.clientX, t.clientY);
+  },{passive:false});
+
+  outer.addEventListener('touchmove', e=>{
+    e.preventDefault();
+    for(const t of e.changedTouches){
+      if(t.identifier === tid) onMove(t.clientX, t.clientY);
+    }
+  },{passive:false});
+
+  outer.addEventListener('touchend', e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier === tid){ onEnd(); break; }
+    }
+  },{passive:false});
+
+  // Mouse fallback
+  let mouseDown=false;
+  outer.addEventListener('mousedown', e=>{ mouseDown=true; joyState[stateKey].active=true; inner.classList.add('active'); onMove(e.clientX,e.clientY); });
+  window.addEventListener('mousemove', e=>{ if(mouseDown) onMove(e.clientX,e.clientY); });
+  window.addEventListener('mouseup',   ()=>{ if(mouseDown){ mouseDown=false; onEnd(); } });
+}
+
+// Init joysticks (sizes set via CSS vars)
+function initJoystickSizes(){
+  ['joy1outer','joy2outer'].forEach(id=>{
+    const el = document.getElementById(id);
+    const sz = getComputedStyle(document.documentElement).getPropertyValue('--joy-outer').trim();
+    el.style.width = sz; el.style.height = sz;
+  });
+  ['joy1inner','joy2inner'].forEach(id=>{
+    const el = document.getElementById(id);
+    const sz = getComputedStyle(document.documentElement).getPropertyValue('--joy-inner').trim();
+    el.style.width = sz; el.style.height = sz;
+    const outerSz = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--joy-outer'));
+    el.style.left = (outerSz/2)+'px'; el.style.top = (outerSz/2)+'px';
+  });
+}
+initJoystickSizes();
+
+// Watch CSS var change to reinit
+const joyObserver = new MutationObserver(initJoystickSizes);
+joyObserver.observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
+
+setupJoystick('joy1outer','joy1inner','j1');
+setupJoystick('joy2outer','joy2inner','j2');
+
+// ══════════════════════════════════════════════════
+//  GAME ENGINE
+// ══════════════════════════════════════════════════
+const canvas = document.getElementById('gc');
+const ctx    = canvas.getContext('2d');
+
+let gameMode='bot', gameState='menu', raf=null;
+let W,H,RX,RY,RW,RH,CX,CY,GOAL_H,GOAL_DEPTH,PR,PUCKR;
+const MAX_G=5, GAME_SEC=300; // 5 минут
+let sc1=0,sc2=0,timeLeft=GAME_SEC,lastTs=0,goalCD=0;
+
+const K={};
+window.addEventListener('keydown',e=>{
+  K[e.code]=true;
+  if(e.code==='Escape'&&gameState==='playing') pauseGame();
+});
+window.addEventListener('keyup',e=>{ K[e.code]=false; });
+
+function getDir1(){
+  let x = (K['KeyD']?1:0)-(K['KeyA']?1:0);
+  let y = (K['KeyS']?1:0)-(K['KeyW']?1:0);
+  if(joyEnabled && joyState.j1.active){ x=joyState.j1.dx; y=joyState.j1.dy; }
+  if(touchInput.p1.active){ x=touchInput.p1.dx; y=touchInput.p1.dy; }
+  return {x,y};
+}
+function getDir2(){
+  let x = (K['ArrowRight']?1:0)-(K['ArrowLeft']?1:0);
+  let y = (K['ArrowDown']?1:0)-(K['ArrowUp']?1:0);
+  if(joyEnabled && document.getElementById('joy2Toggle').checked && joyState.j2.active){ x=joyState.j2.dx; y=joyState.j2.dy; }
+  if(touchInput.p2.active){ x=touchInput.p2.dx; y=touchInput.p2.dy; }
+  return {x,y};
+}
+function norm(v){ const l=Math.hypot(v.x,v.y); return l<0.001?{x:0,y:0}:{x:v.x/l,y:v.y/l}; }
+
+let p1={},p2={},puck={};
+function initObjs(){
+  p1  ={x:RX+RW*0.22,y:CY,vx:0,vy:0,r:PR,team:1};
+  p2  ={x:RX+RW*0.78,y:CY,vx:0,vy:0,r:PR,team:2};
+  puck={x:CX,         y:CY,vx:0,vy:0,r:PUCKR};
+}
+
+function resize(){
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const hudH=gameState==='playing'?46:0;
+  const joyH=joyEnabled&&gameState==='playing'?160:0;
+  let cw=vw,ch=vh-hudH-joyH;
+  if(cw/ch>16/9) cw=ch*16/9; else ch=cw*9/16;
+  canvas.width=Math.floor(cw); canvas.height=Math.floor(ch);
+  canvas.style.marginTop=hudH+'px';
+  W=canvas.width;H=canvas.height;
+  RX=W*0.04;RY=H*0.05;RW=W*0.92;RH=H*0.90;
+  CX=W/2;CY=H/2;
+  GOAL_H=RH*0.30;GOAL_DEPTH=RW*0.022;
+  PR=Math.min(W,H)*0.058;PUCKR=Math.min(W,H)*0.022;
+  if(gameState==='playing') initObjs();
+}
+window.addEventListener('resize',resize);
+
+// ── Game flow ──
+function startGame(m){
+  gameMode=m; gameState='playing';
+  sc1=0;sc2=0;timeLeft=GAME_SEC;lastTs=0;goalCD=0;
+
+  document.getElementById('nav').classList.remove('on');
+  screens.forEach(s=>{ document.getElementById(s).classList.remove('on'); document.getElementById(s).style.display='none'; });
+  document.getElementById('hud').style.display='flex';
+  canvas.style.display='block';
+  document.getElementById('winOv').classList.add('hide');
+  document.getElementById('pauseOv').classList.add('hide');
+  document.getElementById('n2').textContent=m==='bot'?'Бот':'Игрок 2';
+
+  if(joyEnabled){
+    const jc = document.getElementById('joyContainer');
+    jc.style.display='block';
+    document.getElementById('joy2wrap').style.display = m==='friend'&&document.getElementById('joy2Toggle').checked ? 'block':'none';
+  }
+  updateTouchZones();
+
+  resize(); initObjs(); updateHUD();
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+window.startGame = startGame;
+
+function goGameMenu(){
+  if(raf) cancelAnimationFrame(raf);
+  clearInterval(onlinePushInterval);
+  if(onlineMatchId){
+    window._fb?.removeMatch(onlineMatchId);
+    window._fb?.removeMatch(onlineMatchId+'_guest_input');
+    onlineMatchId=null;
+  }
+  gameState='menu';
+  canvas.style.display='none';
+  document.getElementById('hud').style.display='none';
+  document.getElementById('joyContainer').style.display='none';
+  document.getElementById('touchZones').classList.remove('on');
+  if(playersWatchUnsub){ playersWatchUnsub(); playersWatchUnsub=null; }
+  if(queueWatchUnsub){ queueWatchUnsub(); queueWatchUnsub=null; }
+  document.getElementById('winOv').classList.add('hide');
+  document.getElementById('pauseOv').classList.add('hide');
+  document.getElementById('nav').classList.add('on');
+  screens.forEach(s=>{ document.getElementById(s).style.display=''; });
+  goTab('sMenu');
+  updateProfileUI();
+}
+window.goGameMenu = goGameMenu;
+
+function restartGame(){ startGame(gameMode); }
+window.restartGame = restartGame;
+
+function pauseGame(){
+  gameState='paused'; cancelAnimationFrame(raf);
+  document.getElementById('pauseOv').classList.remove('hide');
+}
+function resumeGame(){
+  gameState='playing';
+  document.getElementById('pauseOv').classList.add('hide');
+  lastTs=performance.now();
+  raf=requestAnimationFrame(loop);
+}
+window.resumeGame = resumeGame;
+
+function loop(ts){
+  if(gameState!=='playing') return;
+  const dt=lastTs?Math.min((ts-lastTs)/1000,0.05):0.016;
+  lastTs=ts;
+  update(dt); render();
+  raf=requestAnimationFrame(loop);
+}
+
+// ── Physics ──
+const PSPEED=500, DAMP=0.68, PUCK_FRIC=0.993, BOUNCE=0.82, MAX_PUCK=1100;
+
+function movePlayer(p,dir,dt,rightHalf=false){
+  const n=norm(dir);
+  p.vx+=(n.x*PSPEED-p.vx)*(1-Math.pow(DAMP,dt*60));
+  p.vy+=(n.y*PSPEED-p.vy)*(1-Math.pow(DAMP,dt*60));
+  p.x+=p.vx*dt; p.y+=p.vy*dt;
+  const m=p.r+1;
+  // Жёсткие границы поля + зональное ограничение
+  const xMin = rightHalf ? CX+m : RX+m;
+  const xMax = rightHalf ? RX+RW-m : CX-m;
+  // Если пытается выйти — останавливаем скорость тоже
+  if(p.x < xMin){ p.x=xMin; p.vx=Math.max(0,p.vx); }
+  if(p.x > xMax){ p.x=xMax; p.vx=Math.min(0,p.vx); }
+  if(p.y < RY+m){ p.y=RY+m; p.vy=Math.max(0,p.vy); }
+  if(p.y > RY+RH-m){ p.y=RY+RH-m; p.vy=Math.min(0,p.vy); }
+}
+
+function botAI(dt){
+  let tx,ty;
+  if(puck.x>CX-RW*0.12){ tx=puck.x; ty=puck.y; }
+  else { tx=RX+RW*0.75; ty=puck.y*0.6+CY*0.4; }
+  const dx=tx-p2.x,dy=ty-p2.y,dist=Math.hypot(dx,dy);
+  const spd=PSPEED*0.82;
+  if(dist>5){ p2.vx=dx/dist*spd; p2.vy=dy/dist*spd; }
+  else { p2.vx*=0.6; p2.vy*=0.6; }
+  p2.x+=p2.vx*dt; p2.y+=p2.vy*dt;
+  // Бот только на правой половине
+  p2.x=Math.max(CX+p2.r+1, Math.min(RX+RW-p2.r-1, p2.x));
+  p2.y=Math.max(RY+p2.r+1, Math.min(RY+RH-p2.r-1, p2.y));
+}
+
+function collidePuck(pl){
+  const dx=puck.x-pl.x,dy=puck.y-pl.y,dist=Math.hypot(dx,dy),minD=puck.r+pl.r;
+  if(dist<minD&&dist>0.01){
+    const nx=dx/dist,ny=dy/dist;
+    puck.x=pl.x+nx*minD; puck.y=pl.y+ny*minD;
+    const relV=(puck.vx-pl.vx)*nx+(puck.vy-pl.vy)*ny;
+    if(relV<0){ const imp=-relV*1.6+60; puck.vx+=nx*imp; puck.vy+=ny*imp; }
+    puck.vx+=pl.vx*0.5; puck.vy+=pl.vy*0.5;
+    const sp=Math.hypot(puck.vx,puck.vy);
+    if(sp>MAX_PUCK){puck.vx=puck.vx/sp*MAX_PUCK;puck.vy=puck.vy/sp*MAX_PUCK;}
+  }
+}
+
+function update(dt){
+  if(goalCD>0){ goalCD-=dt; if(goalCD<=0) initObjs(); return; }
+  timeLeft-=dt;
+  if(timeLeft<=0){ timeLeft=0; endGame(); return; }
+
+  if(gameMode==='online_guest'){
+    // Гость только двигает своего игрока (p2), физику не считает — всё от хоста
+    movePlayer(p2, getDir1(), dt, true);
+    updateHUD(); return;
+  }
+
+  movePlayer(p1, getDir1(), dt, false);
+  if(gameMode==='friend')       movePlayer(p2, getDir2(), dt, true);
+  else if(gameMode==='online_host') movePlayer(p2, {x:_guestDx,y:_guestDy}, dt, true);
+  else                          botAI(dt);
+
+  puck.x+=puck.vx*dt; puck.y+=puck.vy*dt;
+  puck.vx*=Math.pow(PUCK_FRIC,dt*60); puck.vy*=Math.pow(PUCK_FRIC,dt*60);
+
+  if(puck.y-puck.r<RY){puck.y=RY+puck.r;puck.vy=Math.abs(puck.vy)*BOUNCE;}
+  if(puck.y+puck.r>RY+RH){puck.y=RY+RH-puck.r;puck.vy=-Math.abs(puck.vy)*BOUNCE;}
+  if(puck.x-puck.r<RX){
+    const gy=CY-GOAL_H/2,gy2=CY+GOAL_H/2;
+    if(puck.y>gy&&puck.y<gy2){ if(puck.x-puck.r<RX-GOAL_DEPTH) onGoal(2); }
+    else{puck.x=RX+puck.r;puck.vx=Math.abs(puck.vx)*BOUNCE;}
+  }
+  if(puck.x+puck.r>RX+RW){
+    const gy=CY-GOAL_H/2,gy2=CY+GOAL_H/2;
+    if(puck.y>gy&&puck.y<gy2){ if(puck.x+puck.r>RX+RW+GOAL_DEPTH) onGoal(1); }
+    else{puck.x=RX+RW-puck.r;puck.vx=-Math.abs(puck.vx)*BOUNCE;}
+  }
+  collidePuck(p1); collidePuck(p2);
+  updateHUD();
+}
+
+function onGoal(scorer){
+  if(goalCD>0)return;
+  if(scorer===1) sc1++; else sc2++;
+  profile.goals++;
+  updateHUD(); flashGoal(); goalCD=2.0;
+  if(sc1>=MAX_G||sc2>=MAX_G) setTimeout(endGame,1400);
+}
+function flashGoal(){
+  const el=document.getElementById('gf');
+  el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1300);
+}
+
+function endGame(){
+  gameState='win'; cancelAnimationFrame(raf);
+  const vsName = gameMode==='bot'?'Бот':'Игрок 2';
+  let result, eloChange, title, sub;
+
+  if(sc1>sc2){
+    result='win'; eloChange=+5;
+    title='<span class="hi">🔴 Победа!</span>'; sub=`Счёт ${sc1}:${sc2}`;
+    profile.wins++;
+  } else if(sc2>sc1){
+    result='lose'; eloChange=-3;
+    title=gameMode==='bot'?'🤖 Бот победил':'<span class="hi">🔵 Синий победил!';
+    sub=`Счёт ${sc2}:${sc1}`;
+    profile.losses++;
+  } else {
+    result='draw'; eloChange=0;
+    title='Ничья!'; sub=`Счёт ${sc1}:${sc2}`;
+    profile.draws++;
+  }
+
+  profile.elo = Math.max(0, profile.elo + eloChange);
+  addHistory(result, eloChange, `${sc1}:${sc2}`, vsName);
+  saveProfile();
+
+  // Push to Firebase leaderboard
+  if(window._fb?.ok()) window._fb.saveScore(profile.uid, profile.name, profile.elo);
+
+  document.getElementById('winT').innerHTML = title;
+  document.getElementById('winS').textContent = sub;
+  const eloEl = document.getElementById('winElo');
+  if(eloChange>0){ eloEl.textContent=`+${eloChange} 🏆 трофеев`; eloEl.className='ov-elo pos'; }
+  else if(eloChange<0){ eloEl.textContent=`${eloChange} 🏆 трофеев`; eloEl.className='ov-elo neg'; }
+  else { eloEl.textContent=`±0 🏆 трофеев`; eloEl.className='ov-elo zero'; }
+  document.getElementById('winOv').classList.remove('hide');
+}
+
+function updateHUD(){
+  document.getElementById('s1').textContent=sc1;
+  document.getElementById('s2').textContent=sc2;
+  const m=Math.floor(timeLeft/60),s=Math.floor(timeLeft%60);
+  document.getElementById('tm').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+}
+
+// ══════════════════════════════════════════════════
+//  RENDER (same cartoon style)
+// ══════════════════════════════════════════════════
+function render(){
+  ctx.clearRect(0,0,W,H);
+  drawRink(); drawPuck(); drawChar(p1); drawChar(p2);
+}
+
+function drawRink(){
+  const x=RX,y=RY,w=RW,h=RH,cx=CX,cy=CY,cr=h*0.09;
+  ctx.save();
+  roundRect(x,y,w,h,cr); ctx.clip();
+  const ig=ctx.createLinearGradient(x,y,x+w,y+h);
+  ig.addColorStop(0,'#c4e2f2'); ig.addColorStop(.5,'#d5eef8'); ig.addColorStop(1,'#c4e2f2');
+  ctx.fillStyle=ig; ctx.fillRect(x,y,w,h);
+  const sw=w/8;
+  for(let i=0;i<8;i++){
+    ctx.fillStyle=i%2===0?'#d0eaf6':'#c0e0f0';
+    ctx.fillRect(x+i*sw,y,sw,h);
+  }
+  ctx.strokeStyle='#d43030'; ctx.lineWidth=w*0.007;
+  ctx.beginPath(); ctx.moveTo(cx,y+h*.03); ctx.lineTo(cx,y+h*.97); ctx.stroke();
+  ctx.strokeStyle='#3366cc'; ctx.lineWidth=w*0.006;
+  [-0.27,0.27].forEach(d=>{ const lx=cx+d*w; ctx.beginPath(); ctx.moveTo(lx,y+h*.03); ctx.lineTo(lx,y+h*.97); ctx.stroke(); });
+  ctx.strokeStyle='#3366cc'; ctx.lineWidth=w*0.004;
+  ctx.beginPath(); ctx.arc(cx,cy,h*0.2,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#3366cc'; ctx.beginPath(); ctx.arc(cx,cy,h*0.025,0,Math.PI*2); ctx.fill();
+  const foR=h*0.12;
+  [{x:cx-w*.27,y:cy-h*.29},{x:cx-w*.27,y:cy+h*.29},{x:cx+w*.27,y:cy-h*.29},{x:cx+w*.27,y:cy+h*.29}].forEach(p=>{
+    ctx.strokeStyle='#d43030'; ctx.lineWidth=w*0.003;
+    ctx.beginPath(); ctx.arc(p.x,p.y,foR,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x-foR*.4,p.y); ctx.lineTo(p.x+foR*.4,p.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x,p.y-foR*.4); ctx.lineTo(p.x,p.y+foR*.4); ctx.stroke();
+    [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([sx,sy])=>{
+      ctx.beginPath(); ctx.moveTo(p.x+sx*foR*.85,p.y+sy*foR*.55); ctx.lineTo(p.x+sx*foR*.55,p.y+sy*foR*.55); ctx.lineTo(p.x+sx*foR*.55,p.y+sy*foR*.85); ctx.stroke();
+    });
+  });
+  ctx.strokeStyle='#d43030'; ctx.lineWidth=w*0.003; ctx.fillStyle='rgba(210,60,60,0.07)';
+  [x,x+w].forEach((gx,i)=>{
+    ctx.beginPath();
+    if(i===0) ctx.arc(gx,cy,w*.06,-Math.PI/2,Math.PI/2); else ctx.arc(gx,cy,w*.06,Math.PI/2,3*Math.PI/2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  ctx.restore();
+  ctx.strokeStyle='#2244aa'; ctx.lineWidth=w*0.014; roundRect(x,y,w,h,cr); ctx.stroke();
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=w*0.004; ctx.stroke();
+  const gd=GOAL_DEPTH,gy=cy-GOAL_H/2;
+  ctx.fillStyle='rgba(200,230,248,0.5)'; ctx.strokeStyle='#cc2222'; ctx.lineWidth=w*0.004;
+  ctx.beginPath(); ctx.rect(x-gd,gy,gd,GOAL_H); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.rect(x+w,gy,gd,GOAL_H); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(180,60,60,.35)'; ctx.lineWidth=1;
+  for(let r=1;r<4;r++){
+    const ny=gy+GOAL_H/4*r;
+    ctx.beginPath(); ctx.moveTo(x-gd,ny); ctx.lineTo(x,ny); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+w,ny); ctx.lineTo(x+w+gd,ny); ctx.stroke();
+  }
+  for(let c=1;c<3;c++){
+    ctx.beginPath(); ctx.moveTo(x-gd+gd/3*c,gy); ctx.lineTo(x-gd+gd/3*c,gy+GOAL_H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+w+gd/3*c,gy); ctx.lineTo(x+w+gd/3*c,gy+GOAL_H); ctx.stroke();
+  }
+  const sy1=RY-h*.04,sy2=RY+h+h*.03;
+  [CX-w*.3,CX-w*.15,CX,CX+w*.15,CX+w*.3].forEach((sx,i)=>{
+    drawStar(sx,sy1,h*.028,i%2===0?'#d43030':'#2255cc');
+    drawStar(sx,sy2,h*.028,i%2===0?'#d43030':'#2255cc');
+  });
+}
+function drawStar(x,y,size,color){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a=(i/10*Math.PI*2)-Math.PI/2;
+    const r=i%2===0?size:size*.42;
+    if(i===0) ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+    else ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fill();
+}
+function drawChar(pl){
+  const x=pl.x,y=pl.y,r=pl.r;
+  ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#0a1628';
+  ctx.beginPath(); ctx.ellipse(x,y+r*.85,r*.85,r*.28,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  const skin = getSkinForPlayer(pl.team);
+  const col = pl.team===1 ? skin.team1Color : skin.team2Color;
+  drawSkinOnCtx(ctx, skin.type, x, y, r, col, pl.team);
+}
+function drawRedChar(x,y,r){
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle='#e03535'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=r*.06; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x,y+r*.06,r*.72,0,Math.PI*2); ctx.fillStyle='#ffd8b8'; ctx.fill();
+  const ew=r*.18;
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.ellipse(x-r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#111';
+  ctx.beginPath(); ctx.arc(x-r*.19,y-r*.02,ew*.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+r*.25,y-r*.02,ew*.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(x-r*.16,y-r*.07,ew*.2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+r*.28,y-r*.07,ew*.2,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#c04040'; ctx.lineWidth=r*.06; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(x,y+r*.16,r*.25,.2,Math.PI-.2); ctx.stroke();
+  ctx.fillStyle='#cc2020';
+  ctx.beginPath(); ctx.ellipse(x,y-r*.58,r*.72,r*.15,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#ff4444'; ctx.lineWidth=r*.04; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-r*.5,y-r*.58); ctx.lineTo(x-r*.42,y-r*1.1); ctx.lineTo(x+r*.42,y-r*1.1); ctx.lineTo(x+r*.5,y-r*.58); ctx.closePath();
+  ctx.fillStyle='#cc2020'; ctx.fill(); ctx.strokeStyle='#ff4444'; ctx.lineWidth=r*.04; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.rect(x-r*.44,y-r*.82,r*.88,r*.1); ctx.fill();
+  ctx.save(); ctx.strokeStyle='#8B6030'; ctx.lineWidth=r*.1; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x+r*.7,y+r*.1); ctx.lineTo(x+r*1.5,y+r*.2); ctx.stroke();
+  ctx.strokeStyle='#555'; ctx.lineWidth=r*.08;
+  ctx.beginPath(); ctx.moveTo(x+r*1.5,y+r*.2); ctx.lineTo(x+r*1.5,y+r*.65); ctx.stroke();
+  ctx.restore();
+}
+function drawBlueChar(x,y,r){
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle='#2266dd'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=r*.06; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x,y+r*.06,r*.72,0,Math.PI*2); ctx.fillStyle='#ffd8b8'; ctx.fill();
+  const ew=r*.18;
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.ellipse(x-r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+r*.22,y-r*.05,ew,ew*1.1,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#111';
+  ctx.beginPath(); ctx.arc(x-r*.19,y-r*.02,ew*.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+r*.25,y-r*.02,ew*.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(x-r*.16,y-r*.07,ew*.2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+r*.28,y-r*.07,ew*.2,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff9020';
+  ctx.beginPath(); ctx.moveTo(x-r*.18,y+r*.12); ctx.lineTo(x+r*.18,y+r*.12); ctx.lineTo(x+r*.12,y+r*.32); ctx.lineTo(x-r*.12,y+r*.32); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#e07010'; ctx.lineWidth=r*.04; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-r*.15,y+r*.22); ctx.lineTo(x+r*.15,y+r*.22); ctx.stroke();
+  ctx.fillStyle='#1144bb';
+  ctx.beginPath(); ctx.arc(x,y-r*.1,r*.78,Math.PI,0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#4488ff'; ctx.lineWidth=r*.05; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.rect(x-r*.55,y-r*.35,r*1.1,r*.1); ctx.fill();
+  ctx.save(); ctx.strokeStyle='#8B6030'; ctx.lineWidth=r*.1; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-r*.7,y+r*.1); ctx.lineTo(x-r*1.5,y+r*.2); ctx.stroke();
+  ctx.strokeStyle='#555'; ctx.lineWidth=r*.08;
+  ctx.beginPath(); ctx.moveTo(x-r*1.5,y+r*.2); ctx.lineTo(x-r*1.5,y+r*.65); ctx.stroke();
+  ctx.restore();
+}
+function drawPuck(){
+  const x=puck.x,y=puck.y,r=puck.r;
+  ctx.save(); ctx.globalAlpha=.22; ctx.fillStyle='#000';
+  ctx.beginPath(); ctx.ellipse(x,y+r*.8,r*.9,r*.32,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle='#1a1a1a'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=r*.2; ctx.stroke();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+
+// Init
+updateProfileUI();
+resize();
+
+// Firebase ready event
+window.addEventListener('firebaseReady', ()=>{
+  setTimeout(goOnline, 1000);
+  const badge = document.getElementById('onlineBadge');
+  if(window._fb?.ok()){
+    badge.textContent='✅ Firebase подключён — поиск доступен';
+    badge.style.background='rgba(68,200,100,.15)';
+    badge.style.borderColor='rgba(68,200,100,.3)';
+    badge.style.color='#88ee99';
+    document.getElementById('btnFindMatch').style.display='block';
+  } else {
+    badge.textContent='⚠️ Firebase не настроен — настрой в index.html';
+  }
+});
+// If no firebase event after 3s
+setTimeout(()=>{
+  if(!window._fb?.ok()){
+    const badge = document.getElementById('onlineBadge');
+    if(badge) badge.textContent='⚠️ Firebase не настроен — см. вкладку Настройки';
+  }
+},3000);
+</script>
+</body>
+</html>
